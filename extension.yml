@@ -6,7 +6,7 @@ extension:
   version: "1.0.0"
   description: "Auto-generate pull request descriptions, checklists, and summaries from spec artifacts"
   author: "Quratulain-bilal"
-  repository: "https://github.com/luhcow/spec-kit-pr-bridge"
+  repository: "https://github.com/mfelker/spec-kit-pr-bridge-"
   license: "MIT"
 
 requires:

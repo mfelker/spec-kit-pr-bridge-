@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased] (mfelker fork)
+
+### Fixed
+
+- Renamed commands from `speckit.pr.*` to `speckit.pr-bridge.*` to satisfy Spec Kit's extension namespace validation (upstream PR #2, fixes upstream issue #1)
+- `extension.yml` `repository` now points at this fork
+- README install instructions now include the required extension name and the correct repository URL (upstream issue #3)
+
 ## 1.0.0 (2026-04-10)
 
 - Initial release

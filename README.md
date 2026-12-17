@@ -18,15 +18,52 @@ The PR Bridge extension adds three commands that close the SDD loop:
 
 | Command | Purpose | Modifies Files? |
 |---------|---------|-----------------|
-| `/speckit.pr.generate` | Generate a complete PR description with title, summary, and requirement checklist from spec artifacts | No — read-only |
-| `/speckit.pr.checklist` | Generate a reviewer checklist that maps each spec requirement to its implementing files | No — read-only |
-| `/speckit.pr.summary` | Generate a concise change summary comparing spec intent with actual implementation | No — read-only |
+| `/speckit.pr-bridge.generate` | Generate a complete PR description with title, summary, and requirement checklist from spec artifacts | No — read-only |
+| `/speckit.pr-bridge.checklist` | Generate a reviewer checklist that maps each spec requirement to its implementing files | No — read-only |
+| `/speckit.pr-bridge.summary` | Generate a concise change summary comparing spec intent with actual implementation | No — read-only |
 
 ## Installation
 
+> **Fork note:** This is a fork of [Quratulain-bilal/spec-kit-pr-bridge-](https://github.com/Quratulain-bilal/spec-kit-pr-bridge-).
+> The upstream `v1.0.0` release can't be installed on current Spec Kit versions: it fails with
+> `Validation Error: Command 'speckit.pr.generate' must use extension namespace 'pr-bridge'`
+> (upstream issue #1). This fork merges upstream PR #2, which renames the commands to
+> `speckit.pr-bridge.*`. Install from this fork's `main` branch until upstream ships a fixed release.
+
+From the root of a Spec Kit project (a directory containing `.specify/`):
+
 ```bash
-specify extension add --from https://github.com/Quratulain-bilal/spec-kit-pr-bridge/archive/refs/tags/v1.0.0.zip
+specify extension add pr-bridge --from https://github.com/mfelker/spec-kit-pr-bridge-/archive/refs/heads/main.zip
 ```
+
+The extension name (`pr-bridge`) is required before `--from` on older `specify` versions (upstream issue #3).
+
+Or install from a local clone:
+
+```bash
+git clone https://github.com/mfelker/spec-kit-pr-bridge-.git
+specify extension add --dev ./spec-kit-pr-bridge-
+```
+
+Verify:
+
+```bash
+specify extension list
+```
+
+### Command names by agent
+
+The commands are registered as `speckit.pr-bridge.<command>`. Each agent integration renders
+that name in its own format. Claude Code, for example, installs them as skills:
+
+| Manifest name | Claude Code |
+|---------------|-------------|
+| `speckit.pr-bridge.generate` | `/speckit-pr-bridge-generate` |
+| `speckit.pr-bridge.checklist` | `/speckit-pr-bridge-checklist` |
+| `speckit.pr-bridge.summary` | `/speckit-pr-bridge-summary` |
+
+> **Upgrading from upstream v1.0.0?** The commands were renamed from `speckit.pr.*` to `speckit.pr-bridge.*`.
+> Update any scripts or habits that call the old names.
 
 ## How It Works
 
@@ -39,12 +76,12 @@ specify extension add --from https://github.com/Quratulain-bilal/spec-kit-pr-bri
 /speckit.implement  → code         Build it
                     → ???          Tell reviewers what you built
 
-/speckit.pr.generate → PR description   ← PR Bridge fills this gap
+/speckit.pr-bridge.generate → PR description   ← PR Bridge fills this gap
 ```
 
 ### What Gets Generated
 
-**`/speckit.pr.generate`** reads all spec artifacts and git changes to produce:
+**`/speckit.pr-bridge.generate`** reads all spec artifacts and git changes to produce:
 
 ```markdown
 ## Summary
@@ -79,7 +116,7 @@ endpoints — per spec 003-user-auth.
 - `signup.test.ts` — Registration, validation, duplicate detection
 ```
 
-**`/speckit.pr.checklist`** gives reviewers a requirement-traced review path:
+**`/speckit.pr-bridge.checklist`** gives reviewers a requirement-traced review path:
 
 ```markdown
 ## Review Checklist
@@ -95,7 +132,7 @@ endpoints — per spec 003-user-auth.
 - [ ] Passwords hashed with bcrypt, cost factor 12
 ```
 
-**`/speckit.pr.summary`** compares intent vs reality:
+**`/speckit.pr-bridge.summary`** compares intent vs reality:
 
 ```markdown
 ## Alignment
@@ -122,9 +159,9 @@ endpoints — per spec 003-user-auth.
 /speckit.implement                   ← Build it
        │
        ▼
-/speckit.pr.generate                 ← Generate PR description
-/speckit.pr.checklist                ← Generate reviewer checklist
-/speckit.pr.summary                  ← Generate change summary
+/speckit.pr-bridge.generate                 ← Generate PR description
+/speckit.pr-bridge.checklist                ← Generate reviewer checklist
+/speckit.pr-bridge.summary                  ← Generate change summary
        │
        ▼
 Create PR with ready-to-paste content
@@ -132,7 +169,7 @@ Create PR with ready-to-paste content
 
 ## Commands
 
-### `/speckit.pr.generate`
+### `/speckit.pr-bridge.generate`
 
 Produces a complete PR body from spec artifacts and git diff:
 
@@ -144,7 +181,7 @@ Produces a complete PR body from spec artifacts and git diff:
 - **Test Plan**: Test files with coverage descriptions
 - **Spec Artifacts**: Links to the source spec documents
 
-### `/speckit.pr.checklist`
+### `/speckit.pr-bridge.checklist`
 
 Produces a reviewer-focused checklist:
 
@@ -154,7 +191,7 @@ Produces a reviewer-focused checklist:
 - Flags requirements with no matching code changes
 - Includes quality checks derived from success criteria
 
-### `/speckit.pr.summary`
+### `/speckit.pr-bridge.summary`
 
 Produces a stakeholder-friendly change summary:
 
