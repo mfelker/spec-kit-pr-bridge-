@@ -36,6 +36,8 @@ From the root of a Spec Kit project (a directory containing `.specify/`):
 specify extension add pr-bridge --from https://github.com/mfelker/spec-kit-pr-bridge-/archive/refs/heads/main.zip
 ```
 
+`specify` will warn that you're installing from a URL outside your trusted catalogs and ask you to confirm. Answer `y`.
+
 The extension name (`pr-bridge`) is required before `--from` on older `specify` versions (upstream issue #3).
 
 Or install from a local clone:
