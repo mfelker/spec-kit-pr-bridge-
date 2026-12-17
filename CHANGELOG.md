@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased] (mfelker fork)
+## 1.0.1 (2026-12-17) (mfelker fork)
 
 ### Fixed
 

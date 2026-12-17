@@ -28,12 +28,12 @@ The PR Bridge extension adds three commands that close the SDD loop:
 > The upstream `v1.0.0` release can't be installed on current Spec Kit versions: it fails with
 > `Validation Error: Command 'speckit.pr.generate' must use extension namespace 'pr-bridge'`
 > (upstream issue #1). This fork merges upstream PR #2, which renames the commands to
-> `speckit.pr-bridge.*`. Install from this fork's `main` branch until upstream ships a fixed release.
+> `speckit.pr-bridge.*`. Install this fork's `v1.0.1` release until upstream ships a fixed one.
 
 From the root of a Spec Kit project (a directory containing `.specify/`):
 
 ```bash
-specify extension add pr-bridge --from https://github.com/mfelker/spec-kit-pr-bridge-/archive/refs/heads/main.zip
+specify extension add pr-bridge --from https://github.com/mfelker/spec-kit-pr-bridge-/archive/refs/tags/v1.0.1.zip
 ```
 
 `specify` will warn that you're installing from a URL outside your trusted catalogs and ask you to confirm. Answer `y`.
