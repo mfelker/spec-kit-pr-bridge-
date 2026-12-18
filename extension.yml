@@ -3,7 +3,7 @@ schema_version: "1.0"
 extension:
   id: pr-bridge
   name: "PR Bridge"
-  version: "1.0.1"
+  version: "1.1.0"
   description: "Auto-generate pull request descriptions, checklists, and summaries from spec artifacts"
   author: "Quratulain-bilal"
   repository: "https://github.com/mfelker/spec-kit-pr-bridge-"
@@ -16,7 +16,7 @@ provides:
   commands:
     - name: speckit.pr-bridge.generate
       file: commands/speckit.pr-bridge.generate.md
-      description: "Generate a complete PR description with title, summary, and requirement checklist from spec artifacts"
+      description: "Generate a complete PR description with title, summary, and requirement status from spec artifacts"
     - name: speckit.pr-bridge.checklist
       file: commands/speckit.pr-bridge.checklist.md
       description: "Generate a reviewer checklist that maps each spec requirement to its implementing files"

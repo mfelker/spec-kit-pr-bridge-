@@ -1,10 +1,10 @@
 ---
-description: "Generate a complete PR description with title, summary, and requirement checklist from spec artifacts"
+description: "Generate a complete PR description with title, summary, and requirement status from spec artifacts"
 ---
 
 # Generate PR Description
 
-Auto-generate a complete pull request description by reading the feature's spec.md, plan.md, and tasks.md artifacts. Produces a ready-to-paste PR body with title, summary, implementation details, requirement traceability, and test coverage — closing the gap between SDD and code review.
+Generate a ready-to-paste pull request title and description from the feature's spec artifacts, recorded evidence and git changes.
 
 ## User Input
 
@@ -12,121 +12,158 @@ Auto-generate a complete pull request description by reading the feature's spec.
 $ARGUMENTS
 ```
 
-You **MUST** consider the user input before proceeding (if not empty). The user may specify a feature branch name (e.g., "003-user-auth"), a target base branch (e.g., "main"), or formatting preferences (e.g., "compact", "detailed").
+You **MUST** consider the user input before proceeding (if not empty). The user may specify a feature branch (e.g., "003-user-auth"), a base branch (e.g., "main"), extra evidence files (e.g., "docs/test-report.md"), or formatting preferences (e.g., "compact", "detailed").
 
 ## Prerequisites
 
 1. Verify a spec-kit project exists by checking for `.specify/` directory
 2. Verify git is available and the project is a git repository
-3. Identify the current feature branch (or use the branch specified by the user)
-4. Verify at least `spec.md` exists for the feature in `specs/{feature}/`
+3. Identify the feature branch and its directory, `specs/{feature}/`
+4. Verify at least `spec.md` exists for the feature
+
+## Evidence and Status
+
+This section is identical in all three PR Bridge commands. Use its status words exactly.
+
+**Branch and base**: Use the branch the user names, otherwise the current one. Use the base the user names, otherwise the repository's default branch; if you cannot tell which that is, ask. Compare with `git diff {base}...{branch}` (three dots) and `git log {base}..{branch}` (two dots). If the branch is not checked out, read its files with `git show {branch}:{path}`. If `git status --short` shows uncommitted changes, tell the user they are not included.
+
+**Sources**: `spec.md` is required. Also read these when they exist:
+- In the feature directory: `plan.md`, `tasks.md`, `research.md`, `results.md`, `decisions.md`, `quickstart.md`, `contracts/`, `bugs/*.md`, and similar files
+- Architecture decision records (ADRs) added or changed on the branch
+- Any files the user names
+
+A missing optional file is not an error: carry on without it. If a file the user named is missing, say so and carry on.
+
+**Requirements**: Use the IDs in the spec (such as FR-001) and keep spec order. If there are no IDs, use the requirement's own words; do not invent IDs. Include every requirement. Success criteria (such as SC-001) are not requirements: give them a verification status only, and do not count them as requirements.
+
+**Implementation**: Report one status, with the files and the reason for the match: a task that names the file, a commit, or the changed content. Judge only whether the changes do what the requirement says; put other concerns, such as code that nothing calls yet, in the notes.
+- `found`: changed files match the whole requirement. This does not mean it works.
+- `partial`: changed files match only part of it. Say what is missing.
+- `uncertain`: the link is a guess, such as a similar file name, or the requirement applies to the changed code but nothing addresses it directly, such as a speed limit. Say why.
+- `no matching change`: nothing on the branch matches.
+
+**Verification**: Report one status separately, and cite the file and line it comes from.
+- `passed`: a recorded result says this requirement's check passed
+- `failed`: a recorded result says it failed
+- `waived`: a recorded decision accepts going without it. Give the reason.
+- `not run`: a source says the check was not run or is still to do
+- `no evidence found`: none of the above
+
+A test file, a ticked task, or an expected result in `quickstart.md` or `contracts/` is not a recorded result. If checks or sources disagree, report the worse status and cite both, unless one clearly replaces the other.
+
+**Safe text**: In everything you generate:
+- Replace secrets and private details (keys, tokens, passwords, private IP addresses, internal host names, personal email addresses) with `[redacted]`. Tell the user where they are outside the text to be pasted, never in it.
+- Write feature, task and requirement numbers without `#`, because GitHub can link `#2` to an unrelated issue or PR. Keep `#` only where a source clearly means a GitHub issue or PR.
+- Put `@name` in backticks so that nobody is notified by accident.
 
 ## Outline
 
-1. **Identify feature and branch**: Determine which feature's PR to generate:
-   - If user specifies a branch name, use that
-   - If no input, detect the current branch and find its spec artifacts
-   - Locate the feature directory in `specs/{feature}/`
+1. **Gather evidence**: Read the sources and git changes described above. Use `git diff --numstat` for line counts, and sort changed files into source, test, config and docs.
 
-2. **Read spec artifacts**: Load all available artifacts for the feature:
+2. **Assess each requirement**: Give it an implementation status and a verification status.
 
-   | Artifact | Required | What It Provides |
-   |----------|----------|-----------------|
-   | `spec.md` | Yes | Feature description, user scenarios, requirements, success criteria |
-   | `plan.md` | No | Technical approach, architecture decisions, complexity assessment |
-   | `tasks.md` | No | Task completion status, implementation phases |
-   | `bugs/*.md` | No | Known bugs and patches (if bugfix extension was used) |
+3. **Write the PR title**: `{type}({feature-number}): {short description}`
+   - Types: `feat`, `fix`, `refactor`, `docs`, `chore`
+   - Example: `feat(003): add JWT authentication with login and signup`
+   - If the feature has no number, leave out the parentheses
 
-3. **Analyze git changes**: Compare the feature branch against the base branch:
-   - Run `git diff --stat {base}...HEAD` to get changed file summary
-   - Run `git log --oneline {base}...HEAD` to get commit history
-   - Categorize changed files by type (source, test, config, docs)
-   - Count additions and deletions
-
-4. **Map requirements to changes**: For each requirement in spec.md:
-   - Identify which changed files implement that requirement
-   - Determine if tests exist for that requirement
-   - Flag any requirements with no corresponding code changes
-
-5. **Generate PR description**: Produce a complete, ready-to-paste PR body:
+4. **Write the PR description**: Use this structure. Omit any section that has no source.
 
    ```markdown
    ## Summary
 
-   {2-3 sentence description extracted from spec.md's purpose and user scenarios}
+   {2-3 sentences from the purpose and user scenarios in spec.md}
 
    ## What Changed
 
    | Category | Files | Changes |
    |----------|-------|---------|
-   | Source | {N} files | +{additions} / -{deletions} |
-   | Tests | {N} files | +{additions} / -{deletions} |
-   | Config | {N} files | +{additions} / -{deletions} |
-   | Docs | {N} files | +{additions} / -{deletions} |
+   | Source | {N} | +{additions} / -{deletions} |
+   | Tests | {N} | +{additions} / -{deletions} |
 
    ## Spec Requirements
 
-   {Checklist of requirements from spec.md, each linked to implementing files}
-
-   - [x] {Requirement 1} → `src/auth/login.ts`, `src/auth/login.test.ts`
-   - [x] {Requirement 2} → `src/auth/signup.ts`
-   - [ ] {Requirement 3} → ⚠️ No matching changes found
+   - **FR-001**: {requirement}
+     - Implementation: found → `src/auth/login.ts` (task T004 names this file)
+     - Verification: passed (`results.md` line 12)
+   - **FR-002**: {requirement}
+     - Implementation: no matching change
+     - Verification: no evidence found
 
    ## Implementation Approach
 
-   {Brief technical summary from plan.md — key decisions, patterns used}
+   {Brief technical summary from plan.md}
+
+   ## Verification Results
+
+   {Each recorded check with its status and source, including failed, waived and not-run checks}
+
+   ## Decisions
+
+   {Decisions from plan.md, research.md, decisions.md and ADRs, with reason, status if given, and source}
+
+   ## Known Gaps and Follow-ups
+
+   {Failed, waived and not-run checks; requirements that are partial, uncertain or have no matching change; requirements with no evidence found; follow-ups named in a source}
 
    ## Task Completion
 
-   {Progress from tasks.md}
+   {Ticked tasks from tasks.md by phase, such as "Phase 1: 4 of 6 tasks ticked"}
 
-   - **Phase 1**: {N}/{M} tasks ✅
-   - **Phase 2**: {N}/{M} tasks ✅
-   - **Total**: {N}/{M} ({percentage}%)
+   ## Tests Changed
 
-   ## Test Plan
-
-   {List of test files added or modified, with what they cover}
-
-   - `src/auth/__tests__/login.test.ts` — Login flow, token generation, error cases
-   - `src/auth/__tests__/signup.test.ts` — Registration, validation, duplicate detection
+   {Test files added or changed, and what they cover. Do not imply that they were run.}
 
    ## Spec Artifacts
 
-   - [`spec.md`](specs/{feature}/spec.md)
-   - [`plan.md`](specs/{feature}/plan.md)
-   - [`tasks.md`](specs/{feature}/tasks.md)
+   {Paths of the artifacts used, such as `specs/{feature}/spec.md`}
    ```
 
-6. **Generate PR title**: Create a concise title following common conventions:
-   - Format: `{type}: {short description} (#{feature-number})`
-   - Types: `feat`, `fix`, `refactor`, `docs`, `chore`
-   - Example: `feat: add JWT authentication with login and signup (#003)`
+5. **Check for private details**: Check the added lines of `git diff {base}...{branch}` and your generated title and description for likely secrets and private details, as listed under Safe text.
+   - Report the file, line number in the new version of the file, type and masked value. For generated text, give the section instead of file and line.
+   - Never show a secret in full. Show at most its first 3 characters followed by `***`, and only `***` for a password.
+   - Include possible false positives, such as `sha256` image digests, labelled as such. The user decides.
 
-7. **Output**: Present the generated PR title and description:
+6. **Output**: Use this order, so that findings stay outside the text to be pasted. Put the description in a code block whose fence is longer than any fence inside it.
 
-   ```markdown
+   `````markdown
+   # Check Before You Post
+
+   | Where | Type | Masked value | Note |
+   |-------|------|--------------|------|
+   | `config/app.yml` line 8 | Private IP address | `172***` | |
+
+   {Or "Nothing found." Add any notes, such as uncommitted changes.}
+
+   This is a best-effort check of the final diff. It does not replace a secret scanner, and it does not cover values that were committed and later removed but are still in the branch history.
+
    # PR Ready
 
-   **Title**: feat: add JWT authentication with login and signup (#003)
+   **Title**: {title}
 
-   **Description**: (copy everything below)
+   **Description**:
 
-   ---
-   {full PR body from step 5}
-   ---
+   ````markdown
+   {description from step 4}
+   ````
 
    ## How to Use
-   - Copy the title and description above
-   - Create a PR on GitHub targeting `{base-branch}`
-   - Or run: `gh pr create --title "{title}" --body "{description}"`
-   ```
+
+   1. Resolve the findings above.
+   2. Save the description to a file outside the repository, such as `~/pr-body.md`.
+   3. Create the PR on GitHub, or run this from the feature branch:
+
+      ```bash
+      gh pr create --base '{base}' --title '{title}' --body-file ~/pr-body.md
+      ```
+   `````
+
+   In the command, keep the single quotes, write any `'` inside a value as `'\''`, and give the base without a remote prefix (`main`, not `origin/main`). Never suggest `--body` with the text inline: the shell would run any backticks or `$()` in it.
 
 ## Rules
 
-- **Read-only** — this command never creates or modifies PRs directly, only generates text
-- **Artifact-driven** — every section of the PR must trace to a spec artifact or git data
-- **Graceful degradation** — if plan.md or tasks.md are missing, generate what you can from spec.md and git
-- **No fabrication** — never invent requirements or changes not found in artifacts or git
-- **Flag gaps** — if a spec requirement has no matching code change, mark it with ⚠️
-- **Respect conventions** — if the project has a PR template (`.github/PULL_REQUEST_TEMPLATE.md`), adapt output to match its structure
+- **Read-only** — never create or modify files, and never open a PR. Do not save the description or run the `gh` command; the user does both
+- **Artifact-driven** — every section must trace to an artifact, a file the user named, or git data
+- **No fabrication** — never invent requirements, changes, results or decisions
+- **No ticked boxes** — never tick a checkbox, including one from a PR template. Leave that to the author
+- **Respect conventions** — if the project has a PR template (`.github/PULL_REQUEST_TEMPLATE.md`), adapt the description to it, but keep the two statuses and the known gaps
