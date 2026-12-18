@@ -4,7 +4,7 @@ description: "Generate a concise change summary comparing spec intent with actua
 
 # PR Change Summary
 
-Generate a concise, high-level summary that compares what the spec intended with what was actually implemented. Highlights alignment, deviations, and any gaps — useful for stakeholders, tech leads, and reviewers who need to quickly understand the PR without reading every file.
+Generate a short summary that compares what the spec intended with what was implemented and what was verified. It is for stakeholders, tech leads and reviewers who need to understand the PR without reading every file.
 
 ## User Input
 
@@ -12,77 +12,99 @@ Generate a concise, high-level summary that compares what the spec intended with
 $ARGUMENTS
 ```
 
-You **MUST** consider the user input before proceeding (if not empty). The user may specify a feature name, request a specific audience (e.g., "for product manager", "for tech lead"), or format (e.g., "one-paragraph", "bullet-points").
+You **MUST** consider the user input before proceeding (if not empty). The user may specify a feature name, branch, extra evidence files, a specific audience (e.g., "for product manager", "for tech lead"), or a format (e.g., "one-paragraph", "bullet-points").
 
 ## Prerequisites
 
 1. Verify a spec-kit project exists by checking for `.specify/` directory
 2. Verify git is available and the project is a git repository
-3. Identify the current feature branch and its spec artifacts
+3. Identify the feature branch and its directory, `specs/{feature}/`
 4. Verify at least `spec.md` exists for the feature
+
+## Evidence and Status
+
+This section is identical in all three PR Bridge commands. Use its status words exactly.
+
+**Branch and base**: Use the branch the user names, otherwise the current one. Use the base the user names, otherwise the repository's default branch; if you cannot tell which that is, ask. Compare with `git diff {base}...{branch}` (three dots) and `git log {base}..{branch}` (two dots). If the branch is not checked out, read its files with `git show {branch}:{path}`. If `git status --short` shows uncommitted changes, tell the user they are not included.
+
+**Sources**: `spec.md` is required. Also read these when they exist:
+- In the feature directory: `plan.md`, `tasks.md`, `research.md`, `results.md`, `decisions.md`, `quickstart.md`, `contracts/`, `bugs/*.md`, and similar files
+- Architecture decision records (ADRs) added or changed on the branch
+- Any files the user names
+
+A missing optional file is not an error: carry on without it. If a file the user named is missing, say so and carry on.
+
+**Requirements**: Use the IDs in the spec (such as FR-001) and keep spec order. If there are no IDs, use the requirement's own words; do not invent IDs. Include every requirement. Success criteria (such as SC-001) are not requirements: give them a verification status only, and do not count them as requirements.
+
+**Implementation**: Report one status, with the files and the reason for the match: a task that names the file, a commit, or the changed content. Judge only whether the changes do what the requirement says; put other concerns, such as code that nothing calls yet, in the notes.
+- `found`: changed files match the whole requirement. This does not mean it works.
+- `partial`: changed files match only part of it. Say what is missing.
+- `uncertain`: the link is a guess, such as a similar file name, or the requirement applies to the changed code but nothing addresses it directly, such as a speed limit. Say why.
+- `no matching change`: nothing on the branch matches.
+
+**Verification**: Report one status separately, and cite the file and line it comes from.
+- `passed`: a recorded result says this requirement's check passed
+- `failed`: a recorded result says it failed
+- `waived`: a recorded decision accepts going without it. Give the reason.
+- `not run`: a source says the check was not run or is still to do
+- `no evidence found`: none of the above
+
+A test file, a ticked task, or an expected result in `quickstart.md` or `contracts/` is not a recorded result. If checks or sources disagree, report the worse status and cite both, unless one clearly replaces the other.
+
+**Safe text**: In everything you generate:
+- Replace secrets and private details (keys, tokens, passwords, private IP addresses, internal host names, personal email addresses) with `[redacted]`. Tell the user where they are outside the text to be pasted, never in it.
+- Write feature, task and requirement numbers without `#`, because GitHub can link `#2` to an unrelated issue or PR. Keep `#` only where a source clearly means a GitHub issue or PR.
+- Put `@name` in backticks so that nobody is notified by accident.
 
 ## Outline
 
-1. **Read all artifacts**: Load the complete picture:
-   - `spec.md` — what was supposed to be built
-   - `plan.md` — how it was supposed to be built
-   - `tasks.md` — what steps were planned and completed
-   - `git diff --stat` — what files actually changed
-   - `git log --oneline` — what commits were made
+1. **Gather evidence**: Read the sources and git changes described above.
 
-2. **Compare spec intent vs implementation**:
+2. **Assess each requirement**: Give it an implementation status and a verification status.
 
-   | Aspect | From Spec | From Code | Status |
-   |--------|-----------|-----------|--------|
-   | **Scope** | What features were specified | What features were built | ✅ Match / ⚠️ Deviation |
-   | **Approach** | Technical approach in plan.md | Actual patterns in code | ✅ Match / ⚠️ Deviation |
-   | **Completeness** | All requirements in spec.md | Requirements with matching code | ✅ Complete / ⚠️ Gaps |
-   | **Testing** | Success criteria in spec.md | Test files in diff | ✅ Covered / ⚠️ Missing |
+3. **Identify deviations**: Where the code differs from the spec or plan, note:
+   - What differs, and why if a source says so
+   - Whether the spec should be updated to match
 
-3. **Identify deviations**: For any mismatches between spec and implementation:
-   - What deviated and why (if reason is apparent from commits or code comments)
-   - Whether the deviation is an improvement, a compromise, or a gap
-   - Whether the spec should be updated to reflect the deviation
-
-4. **Generate summary**: Produce a clear, structured summary:
+4. **Generate the summary**: Use this structure. Omit any section that has no source.
 
    ```markdown
    # Change Summary: {Feature Name}
 
-   ## Intent (from spec)
-   {2-3 sentences describing what the spec intended}
+   ## Intent
+   {2-3 sentences on what the spec intended}
 
    ## What Was Built
-   {2-3 sentences describing what was actually implemented}
+   {2-3 sentences on what the branch changes}
 
    ## Alignment
-   | Requirement | Status | Notes |
-   |-------------|--------|-------|
-   | {Req 1} | ✅ Implemented | — |
-   | {Req 2} | ✅ Implemented | — |
-   | {Req 3} | ⚠️ Partial | {What's missing} |
-   | {Req 4} | ❌ Not implemented | {Reason if known} |
+   | Requirement | Implementation | Verification | Notes |
+   |-------------|----------------|--------------|-------|
+   | FR-001: {short text} | found | passed | `src/auth/login.ts` (task T004); `results.md` line 12 |
+   | FR-002: {short text} | no matching change | no evidence found | {Reason if a source gives one} |
 
    ## Scope
-   - **Planned**: {N} requirements, {M} tasks
-   - **Completed**: {X} requirements, {Y} tasks ({percentage}%)
-   - **Files changed**: {N} ({additions} additions, {deletions} deletions)
-   - **Tests added**: {N} test files
+   - **Implementation**: {N} found, {N} partial, {N} uncertain, {N} no matching change
+   - **Verification**: {N} passed, {N} failed, {N} waived, {N} not run, {N} no evidence found
+   - **Tasks**: {N} of {M} ticked
+   - **Files changed**: {N} (+{additions} / -{deletions}), including {N} test files
+
+   ## Decisions
+   {Main decisions and their sources}
 
    ## Deviations
-   {If any — what changed from the original spec/plan and why}
+   {What differs from the spec or plan, and why}
 
-   ## Risks
-   {Any requirements not covered, missing tests, or architectural concerns}
+   ## Known Gaps and Follow-ups
+   {Failed, waived and not-run checks; requirements that are partial, uncertain or have no matching change; requirements with no evidence found; follow-ups named in a source}
    ```
 
-5. **Output**: Present the summary ready for use in PR descriptions, Slack messages, or standup updates.
+5. **Output**: Give any notes for the user first, then the summary, ready for a PR description, chat message or standup update.
 
 ## Rules
 
-- **Read-only** — this command never modifies any files
-- **Honest assessment** — report gaps and deviations transparently, don't hide incomplete work
-- **Evidence-based** — every claim must reference a specific artifact or git data
-- **Audience-appropriate** — if the user specifies an audience, adjust detail level accordingly
-- **No blame** — deviations are reported neutrally as facts, not as failures
-- **Concise** — the summary should be readable in under 2 minutes
+- **Read-only** — never create or modify files, and never open a PR
+- **Evidence-based** — every claim must cite an artifact, a file the user named, or git data
+- **Honest** — report gaps and deviations openly. If a short format or an audience calls for less detail, still say what failed, was waived or has no evidence
+- **No blame** — report deviations neutrally
+- **Concise** — readable in under 2 minutes
